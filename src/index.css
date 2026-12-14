@@ -1,46 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=Lato&family=Montserrat:wght@500&family=Open+Sans:wght@300&family=Playfair+Display:wght@500&family=Roboto+Slab:wght@500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400&display=swap');
 
 * {
   color: #fff;
   font-family: 'Open Sans', sans-serif;
-
+  box-sizing: border-box;
 }
 
 body {
-  margin: 0px;
-  padding: 0px;
-}
-
-nav {
-  border-top: solid 0.5px rgba(255, 255, 255, 0.5);
-  padding: 10px;
-  margin: 10px;
-}
-
-.history {
-  padding: 10px;
-  margin: 10px;
-  height: 100%;
-}
-
-.history li {
-  list-style-type: none;
-  padding: 15px 0;
-  cursor: pointer;
-}
-
-.app {
+  margin: 0;
+  padding: 0;
   background-color: #343141;
-  display: flex;
 }
 
-.side-bar {
-  background-color: #202123;
-  height: 100vh;
-  width: 244px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 button {
@@ -49,12 +30,109 @@ button {
   border-radius: 5px;
   padding: 10px;
   margin: 10px;
-
+  cursor: pointer;
+  font-size: 14px;
 }
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #8e8ea0;
+  outline-offset: 2px;
+}
+
+.app {
+  background-color: #343141;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ---------- Sidebar ---------- */
+
+.side-bar {
+  background-color: #202123;
+  height: 100vh;
+  width: 260px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.new-chat {
+  text-align: left;
+}
+
+.history {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 10px;
+}
+
+.history ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history li {
+  display: flex;
+  align-items: center;
+  border-radius: 5px;
+}
+
+.history li:hover,
+.history li.active {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.history-title {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  margin: 0;
+  padding: 12px 8px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-delete {
+  border: none;
+  margin: 0 4px;
+  padding: 4px 8px;
+  font-size: 18px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.history-delete:hover {
+  color: #fff;
+}
+
+.history-empty {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  padding: 8px;
+}
+
+.credit {
+  border-top: solid 0.5px rgba(255, 255, 255, 0.5);
+  padding: 10px;
+  margin: 10px;
+  font-size: 14px;
+}
+
+/* ---------- Chat area ---------- */
 
 .main {
   height: 100vh;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -62,10 +140,60 @@ button {
   text-align: center;
 }
 
-.info {
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 11px;
-  padding: 10px;
+.feed {
+  flex: 1;
+  overflow-y: auto;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.feed-item {
+  display: flex;
+  width: 100%;
+  padding: 20px 50px;
+  margin: 0;
+}
+
+.feed-item.assistant {
+  background-color: #444654;
+}
+
+.feed p {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 14px;
+  text-align: left;
+  margin: 0;
+}
+
+.feed p.role {
+  min-width: 100px;
+  font-weight: 400;
+  color: #fff;
+}
+
+.feed p.content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.typing {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.feed-end {
+  height: 1px;
+}
+
+.bottom-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 20px 0;
 }
 
 .input-container {
@@ -74,83 +202,74 @@ button {
   max-width: 650px;
 }
 
-.buttom-section {
-  width: 100%;
-  display:flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-
 input {
   width: 100%;
   border: none;
   background-color: rgba(255, 255, 255, 0.05);
-  padding: 12px 15px;
+  padding: 12px 48px 12px 15px;
   border-radius: 5px;
-  box-shadow: rgba(0,0,0,0.05) 0 54px 55px,
-    rgba(0,0,0,0.05) 0 -12px 30px,
-    rgba(0,0,0,0.05) 0 4px 6px,
-    rgba(0,0,0,0.05) 0 12px 3px,
-    rgba(0,0,0,0.05) 0 -3px 5px;
-
+  font-size: 15px;
+  box-shadow: rgba(0, 0, 0, 0.05) 0 54px 55px, rgba(0, 0, 0, 0.05) 0 -12px 30px, rgba(0, 0, 0, 0.05) 0 4px 6px,
+    rgba(0, 0, 0, 0.05) 0 12px 3px, rgba(0, 0, 0, 0.05) 0 -3px 5px;
 }
 
-input:focus {
-  outline: none;
+input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
 }
 
 #submit {
   position: absolute;
-  bottom: 15px;
-  right: 0;
-  cursor: pointer
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 6px 10px;
+  border: none;
+  font-size: 18px;
 }
 
-.feed {
-  overflow-y: auto;
+.error {
   width: 100%;
-  padding: 0;
-}
-
-.feed li {
-  display: flex;
-  background-color: #444654;
-  width: 100%;
-  padding: 20px 0 20px 50px;
-  margin: 20px 0;
-  box-sizing: border-box;
-}
-
-.feed p {
-  color: rgba(255, 255, 255, 0.8);
+  max-width: 650px;
+  margin: 0 0 10px;
+  padding: 10px 15px;
+  border-radius: 5px;
+  background-color: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.6);
   font-size: 14px;
   text-align: left;
 }
 
-.feed p.role {
-  min-width: 100px;
+.info {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 11px;
+  padding: 10px;
 }
 
-@media (max-width: 768px) { 
+/* ---------- Small screens: stack the sidebar above the chat ---------- */
+
+@media (max-width: 768px) {
+  .app {
+    flex-direction: column;
+  }
+
   .side-bar {
-    width: 100%; 
-    height: auto; 
+    width: 100%;
+    height: auto;
+    max-height: 35vh;
   }
 
   .main {
-    width: 100%; 
-    height: auto; 
+    height: auto;
+    min-height: 65vh;
   }
 
-  .input-container,
-  .button-section,
-  .feed {
-    width: 90%; 
-    max-width: none; 
+  .feed-item {
+    flex-direction: column;
+    padding: 12px 20px;
   }
 
-  .feed li {
-    padding: 10px 0 10px 20px;
+  .feed p.role {
+    margin-bottom: 4px;
   }
 }
