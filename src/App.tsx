@@ -1,46 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
-
-const API_URL = (process.env.REACT_APP_API_URL || 'http://localhost:8000').replace(/\/$/, '')
-const STORAGE_KEY = 'mark-gpt:chats'
-const TITLE_LENGTH = 40
-
-const createId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-
-const loadChats = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    return Array.isArray(saved) ? saved : []
-  } catch {
-    return []
-  }
-}
-
-const makeTitle = (text) => (text.length > TITLE_LENGTH ? `${text.slice(0, TITLE_LENGTH)}…` : text)
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { requestReply } from './lib/api'
+import { createId, loadChats, makeTitle, saveChats, type Chat, type ChatMessage } from './lib/chats'
 
 const App = () => {
-  const [chats, setChats] = useState(loadChats)
-  const [currentChatId, setCurrentChatId] = useState(null)
+  const [chats, setChats] = useState<Chat[]>(() => loadChats())
+  const [currentChatId, setCurrentChatId] = useState<string | null>(null)
   const [value, setValue] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState(null)
-  const feedEnd = useRef(null)
-  const input = useRef(null)
+  // The chat that is waiting for a reply, so "Thinking…" shows in the right one.
+  const [pendingChatId, setPendingChatId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const feedEnd = useRef<HTMLLIElement>(null)
+  const input = useRef<HTMLInputElement>(null)
 
-  const currentChat = chats.find((chat) => chat.id === currentChatId) || null
+  const currentChat = chats.find((chat) => chat.id === currentChatId) ?? null
+  const isLoading = pendingChatId !== null
+  const isThinkingHere = isLoading && pendingChatId === currentChatId
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(chats))
-    } catch {
-      // Storage can be full or disabled (private mode); the app still works without it.
-    }
+    saveChats(chats)
   }, [chats])
 
   useEffect(() => {
-    feedEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [currentChat?.messages.length, isLoading])
+    feedEnd.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
+  }, [currentChat?.messages.length, isThinkingHere])
 
-  const appendMessage = (chatId, message) => {
+  const appendMessage = (chatId: string, message: ChatMessage) => {
     setChats((prev) =>
       prev.map((chat) => (chat.id === chatId ? { ...chat, messages: [...chat.messages, message] } : chat))
     )
@@ -53,58 +37,50 @@ const App = () => {
     input.current?.focus()
   }
 
-  const openChat = (chatId) => {
+  const openChat = (chatId: string) => {
     setCurrentChatId(chatId)
     setValue('')
     setError(null)
   }
 
-  const deleteChat = (chatId) => {
+  const deleteChat = (chatId: string) => {
     setChats((prev) => prev.filter((chat) => chat.id !== chatId))
     if (chatId === currentChatId) setCurrentChatId(null)
   }
 
-  const sendMessage = async (event) => {
+  const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const text = value.trim()
     if (!text || isLoading) return
 
-    const userMessage = { role: 'user', content: text }
-    let chatId = currentChatId
-    let history
+    const userMessage: ChatMessage = { role: 'user', content: text }
+    let chatId: string
+    let history: ChatMessage[]
 
     if (currentChat) {
+      chatId = currentChat.id
       history = [...currentChat.messages, userMessage]
       appendMessage(chatId, userMessage)
     } else {
       chatId = createId()
       history = [userMessage]
-      setChats((prev) => [{ id: chatId, title: makeTitle(text), messages: history }, ...prev])
+      const newChat: Chat = { id: chatId, title: makeTitle(text), messages: history }
+      setChats((prev) => [newChat, ...prev])
       setCurrentChatId(chatId)
     }
 
     setValue('')
     setError(null)
-    setIsLoading(true)
+    setPendingChatId(chatId)
 
     try {
-      const response = await fetch(`${API_URL}/completions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: history }),
-      })
-      const data = await response.json().catch(() => null)
-      const reply = data?.message || data?.choices?.[0]?.message
-
-      if (!response.ok || !reply?.content) {
-        throw new Error(data?.error || `The server answered with HTTP ${response.status}.`)
-      }
-      appendMessage(chatId, { role: 'assistant', content: reply.content })
+      const reply = await requestReply(history)
+      appendMessage(chatId, { role: 'assistant', content: reply })
     } catch (err) {
-      const offline = err instanceof TypeError
-      setError(offline ? `Could not reach the server at ${API_URL}. Is it running?` : err.message)
+      setError(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
-      setIsLoading(false)
+      setPendingChatId(null)
+      input.current?.focus()
     }
   }
 
@@ -133,6 +109,7 @@ const App = () => {
                   onClick={() => deleteChat(chat.id)}
                   aria-label={`Delete chat: ${chat.title}`}
                   title="Delete chat"
+                  disabled={chat.id === pendingChatId}
                 >
                   ×
                 </button>
@@ -152,7 +129,7 @@ const App = () => {
               <p className="content">{chatMessage.content}</p>
             </li>
           ))}
-          {isLoading && (
+          {isThinkingHere && (
             <li className="feed-item assistant">
               <p className="role">MarkGPT</p>
               <p className="content typing">Thinking…</p>
@@ -178,6 +155,7 @@ const App = () => {
               onChange={(e) => setValue(e.target.value)}
               placeholder="Send a message"
               autoComplete="off"
+              maxLength={8000}
               disabled={isLoading}
             />
             <button type="submit" id="submit" aria-label="Send message" disabled={isLoading || !value.trim()}>
