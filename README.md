@@ -1,70 +1,73 @@
-# Getting Started with Create React App
+# MarkGPT
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A small ChatGPT-style chat app. The React front end talks to a tiny Express server (`server.js`), and the server forwards the conversation to the OpenAI Chat Completions API. The API key stays on the server and never reaches the browser.
 
-## Available Scripts
+## Features
 
-In the project directory, you can run:
+- Multi-turn chats: the whole conversation is sent with each message, so follow-up questions have context
+- Chat history in the sidebar, saved in the browser (localStorage), with delete
+- Loading indicator and readable error messages (server down, missing key, OpenAI errors)
+- Keyboard friendly: press Enter to send; labelled buttons and focus outlines
+- Responsive layout: the sidebar stacks above the chat on small screens
+- Configurable model, reply length, port and allowed origins through environment variables
 
-### `npm start`
+## Requirements
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- Node.js 18 or newer (the server uses the built-in `fetch`)
+- An OpenAI API key
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Getting started
 
-### `npm test`
+```bash
+npm install
+cp .env.example .env      # then put your key in OPENAI_API_KEY
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Run the server and the front end in two terminals:
 
-### `npm run build`
+```bash
+npm run start:backend     # Express server on http://localhost:8000 (auto-restarts with nodemon)
+npm start                 # React dev server on http://localhost:3000
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+`npm run server` starts the server without nodemon.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Configuration
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+All settings live in `.env` (see `.env.example`). `.env` is git-ignored; never commit it.
 
-### `npm run eject`
+| Variable | Used by | Default | Purpose |
+| --- | --- | --- | --- |
+| `OPENAI_API_KEY` | server | (required) | Your OpenAI key. `API_KEY` is still read as a fallback. |
+| `OPENAI_MODEL` | server | `gpt-4o-mini` | Chat model to call |
+| `OPENAI_MAX_TOKENS` | server | `1000` | Maximum length of each reply |
+| `PORT` | server | `8000` | Server port |
+| `CORS_ORIGIN` | server | any origin | Comma-separated origins allowed to call the server |
+| `REACT_APP_API_URL` | front end (build time) | `http://localhost:8000` | Where the front end sends chat requests |
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## API
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+`POST /completions`
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```json
+{ "messages": [{ "role": "user", "content": "Hello" }] }
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+The older `{ "message": "Hello" }` shape is still accepted. A successful reply looks like `{ "message": { "role": "assistant", "content": "..." } }`; failures return `{ "error": "..." }` with a 4xx/5xx status.
 
-## Learn More
+`GET /health` returns whether a key is configured and which model is used.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## Deploying
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+`npm run deploy` publishes the front end to GitHub Pages (`homepage` in `package.json`). GitHub Pages only hosts static files, so the server has to run somewhere else (for example Render, Railway or Fly.io). Build the front end with `REACT_APP_API_URL` pointing at that server, and set `CORS_ORIGIN` on the server to the Pages URL.
 
-### Code Splitting
+## Project structure
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```
+server.js           Express proxy to the OpenAI Chat Completions API
+src/App.js          Chat UI: sidebar, message feed, input form
+src/index.css       Styles
+src/index.js        React entry point
+public/             HTML shell, manifest, icons
+.env.example        Environment variables to copy into .env
+```
